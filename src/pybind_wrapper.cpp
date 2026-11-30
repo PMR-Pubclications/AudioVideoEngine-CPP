@@ -11,6 +11,7 @@
 #include <vector>
 #include <iostream>
 #include "flir_boson_wrapper.hpp"
+#include "audio_input_driver.hpp"
 
 namespace py = pybind11;
 
@@ -48,6 +49,20 @@ PYBIND11_MODULE(AudioVideoEngineCPP, m) {
         .def("initialize_sensors", &AudioVideoEngineCore::initialize_sensors)
         .def("capture_telemetry_frame", &AudioVideoEngineCore::capture_telemetry_frame)
         .def("route_audio_stream", &AudioVideoEngineCore::route_audio_stream);
+
+    // Microphone capture (ALSA)
+    py::class_<AnnonOS::Hardware::AudioInputDriver>(m, "AudioInputDriver")
+        .def(py::init<const std::string&, uint32_t>(),
+             py::arg("mic_device") = "default", py::arg("sample_rate") = 16000)
+        .def("is_available", &AnnonOS::Hardware::AudioInputDriver::is_available)
+        .def("start_recording", &AnnonOS::Hardware::AudioInputDriver::start_recording,
+             py::arg("output_wav_path"))
+        .def("stop_recording", [](AnnonOS::Hardware::AudioInputDriver& self) {
+            std::vector<uint8_t> wav = self.stop_recording();
+            return py::bytes(reinterpret_cast<const char*>(wav.data()), wav.size());
+        })
+        .def("is_recording", &AnnonOS::Hardware::AudioInputDriver::is_recording)
+        .def("last_error", &AnnonOS::Hardware::AudioInputDriver::last_error);
 
     // FLIR Boson Thermal Camera Bindings
     py::class_<Trust::FirstResponder::FlirBosonCamera>(m, "FlirBosonCamera")
