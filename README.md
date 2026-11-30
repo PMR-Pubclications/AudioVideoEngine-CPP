@@ -36,3 +36,23 @@ cmake --build build
 ## Notes
 
 This project is intentionally lightweight and builds as a standalone C++ engine. The Android/iOS-specific code paths are left as optional extensions rather than forcing a mobile toolchain into the host build.
+
+## Microphone capture and Python bindings
+
+`AnnonOS::Hardware::AudioInputDriver` (`src/audio_input_driver.hpp`) records 16 kHz mono PCM from an ALSA device (default `"default"`, or e.g. `"hw:1,0"`) and writes a WAV file on stop. It needs `libasound2-dev`.
+
+Build the Python module used by Annon (`modules/Annon/scripts/utils/mic_bridge.py`):
+
+```bash
+pip install pybind11
+cmake -S . -B build -DBUILD_PYTHON_BINDINGS=ON -Dpybind11_DIR=$(python -m pybind11 --cmakedir)
+cmake --build build
+export AUDIO_ENGINE_PATH=$PWD/build
+```
+
+```python
+import AudioVideoEngineCPP as e
+mic = e.AudioInputDriver("default", 16000)
+if mic.is_available() and mic.start_recording("out.wav"):
+    wav_bytes = mic.stop_recording()
+```
