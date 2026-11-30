@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 add_library(audio_engine STATIC
-    src/lmsAdaptiveFiter.cpp
+    src/lmsAdaptiveFilter.cpp
 )
 
 target_include_directories(audio_engine
