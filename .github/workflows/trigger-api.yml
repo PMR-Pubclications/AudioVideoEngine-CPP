@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   call-central:
     uses: PMR-Pubclications/Trust-Main/.github/workflows/shared-api-pipeline.yml@main

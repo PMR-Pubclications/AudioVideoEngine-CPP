@@ -5,3 +5,10 @@
 *.pfx
 id_rsa
 id_ed25519
+
+# Build artifacts and logs
+build/
+dist/
+node_modules/
+*.log
+*.bin

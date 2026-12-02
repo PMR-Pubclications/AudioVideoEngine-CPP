@@ -8,7 +8,23 @@ on:
       - 'include/**'
       - 'CMakeLists.txt'
       - 'Dockerfile*'
-      - '.GitHub/workflows/container-build.yml'
+      - '.github/workflows/container-build.yml'
   pull_request:
     branches: [ main, develop ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run the engine
+        run: |
+          cmake -S . -B build
+          cmake --build build
+          ./build/audio_video_engine
+      - name: Build container image
+        run: docker build -t audiovideoengine-cpp:ci .

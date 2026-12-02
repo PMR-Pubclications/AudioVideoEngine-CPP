@@ -9,7 +9,8 @@ Usage:
 Replies are spoken aloud in listen mode (--quiet to mute); add --speak to 'say'.
 Say "read the screen" and voice_reader.py OCRs the display and reads it out; "stop reading" interrupts.
 Commands are matched exactly first, then fuzzily to tolerate recognition errors.
-Learned phrases ("learn X means Y") persist in voice_learned.json next to this file.
+Learned phrases ("learn X means Y") persist in voice_learned.json next to this file. A phrase that was not understood and
+is then rephrased as a known command 3 times is learned automatically (never for commands that ask for confirmation).
 """
 from __future__ import annotations
 
@@ -22,6 +23,11 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
 
 HERE = Path(__file__).resolve().parent
 VOCAB_FILE = HERE / "voice_vocabulary.json"
@@ -189,6 +195,17 @@ class Session:
         self.vocab = load_vocab()
         self.history: List[str] = []
         self.pending: Optional[Dict[str, Any]] = None
+        self.unmatched: Optional[str] = None
+
+    def remember_rephrase(self, phrase: str, intent: Dict[str, Any]) -> None:
+        """A phrase that was not understood and was then rephrased as a known command is learned after 3 repeats.
+
+        Only commands that don't ask for confirmation can be learned this way; the counts stay local and private.
+        """
+        if bot_learning and bot_learning.note_rephrase("Annon-Voice", phrase, intent["id"], bool(intent.get("confirm"))):
+            learned = load_learned()
+            learned[phrase] = intent["id"]
+            LEARNED_FILE.write_text(json.dumps(learned, indent=2, sort_keys=True), encoding="utf-8")
 
     def hear(self, text: str) -> str:
         reply = self._hear(text)
@@ -213,6 +230,9 @@ class Session:
             LEARNED_FILE.write_text(json.dumps(learned, indent=2, sort_keys=True), encoding="utf-8")
             return f"Learned. {m.group(1)} now means {m.group(2)}."
         intent, _conf = resolve(text, self.vocab)
+        if intent and _conf >= 0.99 and self.unmatched and self.unmatched != cleaned:
+            self.remember_rephrase(self.unmatched, intent)
+        self.unmatched = None if intent else cleaned
         if not intent:
             alt = suggestions(text, self.vocab)
             return "I didn't understand." + (f" Did you mean {alt[0]}?" if alt else " Say help for commands.")
