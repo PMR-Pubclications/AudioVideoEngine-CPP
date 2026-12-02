@@ -1,5 +1,6 @@
 #include "Platform.h"
 #include "CameraInterface.h"
+#include "SensorMonitor.h"
 
 #if defined(PLATFORM_LINUX) && !defined(PLATFORM_ANDROID)
 
@@ -48,7 +49,16 @@ public:
 
     bool openCamera(const std::string& cameraId) override {
         std::cout << "[Linux] Initializing V4L2 device: " << cameraId << std::endl;
+        if (!std::filesystem::exists(cameraId)) {
+            Sentinel::SensorMonitor::instance().markOff(Sentinel::Sensor::Camera, cameraId, "device_unavailable");
+            return false;
+        }
+        Sentinel::SensorMonitor::instance().markOn(Sentinel::Sensor::Camera, cameraId);
         return true;
+    }
+
+    void closeCamera(const std::string& cameraId) override {
+        Sentinel::SensorMonitor::instance().markOff(Sentinel::Sensor::Camera, cameraId, "closed");
     }
 };
 

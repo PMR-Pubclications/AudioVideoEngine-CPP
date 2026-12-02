@@ -16,6 +16,8 @@
 #include <thread>
 #include <vector>
 
+#include "../include/SensorMonitor.h"
+
 #if defined(__linux__) && __has_include(<alsa/asoundlib.h>)
 #include <alsa/asoundlib.h>
 #define ANNON_HAVE_ALSA 1
@@ -51,6 +53,7 @@ public:
         int err = snd_pcm_open(&handle, mic_device_.c_str(), SND_PCM_STREAM_CAPTURE, 0);
         if (err < 0) {
             last_error_ = std::string("Cannot open microphone '") + mic_device_ + "': " + snd_strerror(err);
+            Sentinel::SensorMonitor::instance().markOff(Sentinel::Sensor::Microphone, mic_device_, "device_unavailable");
             return false;
         }
         err = snd_pcm_set_params(handle, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED,
@@ -66,11 +69,13 @@ public:
             pcm_.clear();
         }
         recording_ = true;
+        Sentinel::SensorMonitor::instance().markOn(Sentinel::Sensor::Microphone, mic_device_);
         worker_ = std::thread([this, handle]() { capture_loop(handle); });
         return true;
 #else
         (void)output_wav_path;
         last_error_ = "Built without ALSA support";
+        Sentinel::SensorMonitor::instance().markOff(Sentinel::Sensor::Microphone, mic_device_, "no_audio_backend");
         return false;
 #endif
     }
@@ -78,6 +83,7 @@ public:
     // Stops capture, writes the WAV file (if a path was given) and returns the WAV bytes.
     std::vector<uint8_t> stop_recording() {
         if (!recording_.exchange(false)) return {};
+        Sentinel::SensorMonitor::instance().markOff(Sentinel::Sensor::Microphone, mic_device_, "recording_stopped");
         if (worker_.joinable()) worker_.join();
 
         std::vector<uint8_t> wav;
