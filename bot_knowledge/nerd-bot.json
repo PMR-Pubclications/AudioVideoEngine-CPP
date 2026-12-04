@@ -1,0 +1,12 @@
+{
+ "findings": {},
+ "fixes": {
+  "nested-source-dir": {
+   "fail": 0,
+   "last": "2026-12-04",
+   "ok": 1
+  }
+ },
+ "suppressed": {},
+ "version": 1
+}
