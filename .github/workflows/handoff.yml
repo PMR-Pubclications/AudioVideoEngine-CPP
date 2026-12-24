@@ -53,7 +53,7 @@ jobs:
           PY
 
       - name: Upload signed handoff artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: signed-handoff-token
           path: handoff-token.json
